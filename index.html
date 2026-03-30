@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="سطوك">
+<meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>سطوك سوبريت شعبان</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --primary: #1a73e8;
+    --danger: #e53935; --success: #2e7d32; --warning: #f57c00;
+    --text: #1e2a3a; --muted: #6b7a8d; --border: #e0e6ef;
+  }
+  body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header {
+    background: var(--primary); color: white; padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(26,115,232,0.3);
+    position: sticky; top: 0; z-index: 100;
+  }
+  header h1 { font-size: 1.2rem; font-weight: 900; }
+  header span { font-size: 0.8rem; opacity: 0.85; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px; }
+  .stat-card {
+    background: var(--card); border-radius: 12px; padding: 14px 10px;
+    text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    border-top: 3px solid var(--primary);
+  }
+  .stat-card.danger { border-top-color: var(--danger); }
+  .stat-card.success { border-top-color: var(--success); }
+  .stat-num { font-size: 1.6rem; font-weight: 900; }
+  .stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .tabs {
+    display: flex; margin: 0 16px 12px; background: var(--card);
+    border-radius: 10px; padding: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .tab {
+    flex: 1; padding: 9px; border: none; background: transparent;
+    border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 0.85rem;
+    font-weight: 600; cursor: pointer; color: var(--muted); transition: all 0.2s;
+  }
+  .tab.active { background: var(--primary); color: white; box-shadow: 0 2px 6px rgba(26,115,232,0.3); }
+  .section { display: none; padding: 0 16px 80px; }
+  .section.active { display: block; }
+  .form-card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); margin-bottom: 16px; }
+  .form-card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 12px; color: var(--primary); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-row.full { grid-template-columns: 1fr; }
+  label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
+  input, select {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-family: 'Cairo', sans-serif; font-size: 0.9rem;
+    color: var(--text); background: var(--bg); transition: border 0.2s; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+  .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-family: 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-sm { width: auto; padding: 6px 14px; font-size: 0.8rem; border-radius: 7px; }
+  .product-item {
+    background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07); border-right: 4px solid var(--primary); position: relative;
+  }
+  .product-item.low-stock { border-right-color: var(--warning); background: #fff3e0; }
+  .product-item.out-stock { border-right-color: var(--danger); background: #ffebee; }
+  .product-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .product-name { font-weight: 700; font-size: 0.95rem; }
+  .product-cat { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .product-qty { font-size: 1.3rem; font-weight: 900; color: var(--primary); text-align: left; }
+  .product-qty.low { color: var(--warning); }
+  .product-qty.out { color: var(--danger); }
+  .product-qty span { font-size: 0.7rem; font-weight: 400; color: var(--muted); }
+  .product-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .qty-input { width: 60px; padding: 6px 8px; text-align: center; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; margin-right: 4px; }
+  .badge-low { background: #fff3e0; color: var(--warning); border: 1px solid var(--warning); }
+  .badge-out { background: #ffebee; color: var(--danger); border: 1px solid var(--danger); }
+  .badge-ok { background: #e8f5e9; color: var(--success); border: 1px solid var(--success); }
+  .search-box { position: relative; margin-bottom: 14px; }
+  .search-box input { padding-right: 36px; background: white; }
+  .search-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; }
+  .sale-item {
+    background: var(--card); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; justify-content: space-between;
+    align-items: center; border-right: 3px solid var(--success);
+  }
+  .sale-info .sale-name { font-weight: 700; font-size: 0.9rem; }
+  .sale-info .sale-date { font-size: 0.72rem; color: var(--muted); }
+  .sale-qty { font-weight: 900; color: var(--success); font-size: 1.1rem; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 10px; }
+  .toast {
+    position: fixed; bottom: 80px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1e2a3a; color: white; padding: 12px 24px;
+    border-radius: 25px; font-size: 0.88rem; font-weight: 600;
+    z-index: 999; transition: transform 0.3s; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--success); }
+  .toast.warning { background: var(--warning); }
+  .delete-btn { position: absolute; top: 10px; left: 10px; background: none; border: none; color: #ccc; cursor: pointer; font-size: 1rem; padding: 2px; transition: color 0.2s; }
+  .delete-btn:hover { color: var(--danger); }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+  .filter-btn { padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 20px; background: white; font-family: 'Cairo', sans-serif; font-size: 0.78rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+  .filter-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+  /* PWA install banner */
+  .install-banner {
+    background: #e8f0fe; border: 1.5px solid #1a73e8; border-radius: 12px;
+    padding: 12px 16px; margin: 0 16px 12px; display: flex;
+    align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .install-banner p { font-size: 0.82rem; color: #1a73e8; font-weight: 600; flex: 1; }
+  .install-banner button { background: var(--primary); color: white; border: none; border-radius: 8px; padding: 7px 14px; font-family: 'Cairo', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🧴 سطوك سوبريت شعبان</h1>
+    <span>إدارة مواد التنظيف</span>
+  </div>
+  <div id="alertBadge" style="display:none; background:#e53935; color:white; border-radius:20px; padding:4px 10px; font-size:0.78rem; font-weight:700;"></div>
+</header>
+
+<!-- iOS install hint -->
+<div class="install-banner" id="installBanner">
+  <p>📲 اضغط ⬆️ ثم "إضافة إلى الشاشة الرئيسية" لتثبيته كتطبيق</p>
+  <button onclick="document.getElementById('installBanner').style.display='none'">✕</button>
+</div>
+
+<div class="stats">
+  <div class="stat-card">
+    <div class="stat-num" id="totalProducts">0</div>
+    <div class="stat-label">إجمالي المنتجات</div>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-num" id="lowStockCount">0</div>
+    <div class="stat-label">⚠️ مخزون منخفض</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-num" id="totalSales">0</div>
+    <div class="stat-label">مبيعات اليوم</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('stock', this)">📦 المخزون</button>
+  <button class="tab" onclick="showTab('add', this)">➕ إضافة</button>
+  <button class="tab" onclick="showTab('sales', this)">📊 المبيعات</button>
+</div>
+
+<div class="section active" id="tab-stock">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="ابحث عن منتج..." oninput="renderProducts()" id="searchInput">
+  </div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="setFilter('all', this)">الكل</button>
+    <button class="filter-btn" onclick="setFilter('low', this)">⚠️ منخفض</button>
+    <button class="filter-btn" onclick="setFilter('out', this)">❌ نفد</button>
+    <button class="filter-btn" onclick="setFilter('ok', this)">✅ متوفر</button>
+  </div>
+  <div id="productList"></div>
+</div>
+
+<div class="section" id="tab-add">
+  <div class="form-card">
+    <h3>➕ إضافة منتج جديد</h3>
+    <div class="form-row full">
+      <div>
+        <label>اسم المنتج</label>
+        <input type="text" id="prodName" placeholder="مثال: Ariel 3kg">
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>الفئة</label>
+        <select id="prodCat">
+          <option>مسحوق غسيل</option>
+          <option>منظف أرضيات</option>
+          <option>مستحضر جسم</option>
+          <option>شامبو</option>
+          <option>صابون</option>
+          <option>معقم</option>
+          <option>منعم</option>
+          <option>مواد تنظيف أخرى</option>
+        </select>
+      </div>
+      <div>
+        <label>الكمية الحالية</label>
+        <input type="number" id="prodQty" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>حد التنبيه</label>
+        <input type="number" id="prodMin" placeholder="5" min="1">
+      </div>
+      <div>
+        <label>السعر (دج)</label>
+        <input type="number" id="prodPrice" placeholder="0" min="0">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="addProduct()">✅ إضافة للمخزون</button>
+  </div>
+</div>
+
+<div class="section" id="tab-sales">
+  <div class="form-card">
+    <h3>📤 تسجيل بيع</h3>
+    <div class="form-row">
+      <div>
+        <label>المنتج</label>
+        <select id="saleProduct"></select>
+      </div>
+      <div>
+        <label>الكمية</label>
+        <input type="number" id="saleQty" placeholder="1" min="1" value="1">
+      </div>
+    </div>
+    <button class="btn btn-success" onclick="recordSale()">✅ تسجيل البيع</button>
+  </div>
+  <h3 style="font-size:0.9rem; color:var(--muted); margin-bottom:10px;">📋 سجل المبيعات</h3>
+  <div id="salesList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let products = JSON.parse(localStorage.getItem('products') || '[]');
+let sales = JSON.parse(localStorage.getItem('sales') || '[]');
+let currentFilter = 'all';
+
+function save() {
+  localStorage.setItem('products', JSON.stringify(products));
+  localStorage.setItem('sales', JSON.stringify(sales));
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'sales') populateSaleSelect();
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts();
+}
+
+function addProduct() {
+  const name = document.getElementById('prodName').value.trim();
+  const cat = document.getElementById('prodCat').value;
+  const qty = parseInt(document.getElementById('prodQty').value) || 0;
+  const min = parseInt(document.getElementById('prodMin').value) || 5;
+  const price = parseFloat(document.getElementById('prodPrice').value) || 0;
+  if (!name) { showToast('⚠️ أدخل اسم المنتج', 'warning'); return; }
+  products.push({ id: Date.now(), name, cat, qty, min, price });
+  save();
+  showToast('✅ تمت الإضافة: ' + name, 'success');
+  document.getElementById('prodName').value = '';
+  document.getElementById('prodQty').value = '';
+  document.getElementById('prodMin').value = '';
+  document.getElementById('prodPrice').value = '';
+  renderAll();
+}
+
+function renderProducts() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const list = document.getElementById('productList');
+  let filtered = products.filter(p => p.name.toLowerCase().includes(search) || p.cat.toLowerCase().includes(search));
+  if (currentFilter === 'low') filtered = filtered.filter(p => p.qty > 0 && p.qty <= p.min);
+  if (currentFilter === 'out') filtered = filtered.filter(p => p.qty === 0);
+  if (currentFilter === 'ok') filtered = filtered.filter(p => p.qty > p.min);
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📦</div><p>لا توجد منتجات</p></div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(p => {
+    const isOut = p.qty === 0;
+    const isLow = !isOut && p.qty <= p.min;
+    const cls = isOut ? 'out-stock' : isLow ? 'low-stock' : '';
+    const qtyCls = isOut ? 'out' : isLow ? 'low' : '';
+    const badge = isOut ? `<span class="badge badge-out">نفد</span>` : isLow ? `<span class="badge badge-low">منخفض</span>` : `<span class="badge badge-ok">متوفر</span>`;
+    return `
+    <div class="product-item ${cls}">
+      <button class="delete-btn" onclick="deleteProduct(${p.id})">🗑</button>
+      <div class="product-top">
+        <div>
+          <div class="product-name">${p.name}</div>
+          <div class="product-cat">${p.cat} ${badge}</div>
+          ${p.price ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">💰 ${p.price} دج</div>` : ''}
+        </div>
+        <div class="product-qty ${qtyCls}">${p.qty} <span>وحدة</span></div>
+      </div>
+      <div class="product-actions">
+        <input type="number" class="qty-input" id="adj-${p.id}" min="1" value="1">
+        <button class="btn btn-primary btn-sm" onclick="adjustQty(${p.id}, 1)">+ إضافة</button>
+        <button class="btn btn-danger btn-sm" onclick="adjustQty(${p.id}, -1)">− سحب</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function adjustQty(id, dir) {
+  const input = document.getElementById('adj-' + id);
+  const amount = parseInt(input.value) || 1;
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  if (dir === -1 && p.qty < amount) { showToast('⚠️ الكمية غير كافية!', 'warning'); return; }
+  p.qty += dir * amount;
+  save(); renderAll();
+  showToast(dir === 1 ? `✅ تمت الإضافة لـ ${p.name}` : `📤 تم السحب من ${p.name}`, 'success');
+}
+
+function deleteProduct(id) {
+  if (!confirm('حذف هذا المنتج؟')) return;
+  products = products.filter(p => p.id !== id);
+  save(); renderAll();
+  showToast('🗑 تم الحذف', '');
+}
+
+function populateSaleSelect() {
+  const sel = document.getElementById('saleProduct');
+  sel.innerHTML = products.length === 0
+    ? '<option>لا يوجد منتجات</option>'
+    : products.map(p => `<option value="${p.id}">${p.name} (${p.qty} متوفر)</option>`).join('');
+}
+
+function recordSale() {
+  const sel = document.getElementById('saleProduct');
+  const id = parseInt(sel.value);
+  const qty = parseInt(document.getElementById('saleQty').value) || 1;
+  const p = products.find(x => x.id === id);
+  if (!p) { showToast('اختر منتجاً', 'warning'); return; }
+  if (p.qty < qty) { showToast('⚠️ الكمية غير كافية!', 'warning'); return; }
+  p.qty -= qty;
+  sales.unshift({ name: p.name, qty, time: new Date().toLocaleString('ar') });
+  save(); renderAll(); populateSaleSelect();
+  showToast(`✅ تم بيع ${qty} من ${p.name}`, 'success');
+}
+
+function renderSales() {
+  const today = new Date().toLocaleDateString('ar');
+  const todaySales = sales.filter(s => s.time.includes(today.split('/')[0]));
+  document.getElementById('totalSales').textContent = todaySales.reduce((a, s) => a + s.qty, 0);
+  const list = document.getElementById('salesList');
+  if (sales.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📊</div><p>لا توجد مبيعات بعد</p></div>`;
+    return;
+  }
+  list.innerHTML = sales.slice(0, 30).map(s => `
+    <div class="sale-item">
+      <div class="sale-info">
+        <div class="sale-name">${s.name}</div>
+        <div class="sale-date">🕐 ${s.time}</div>
+      </div>
+      <div class="sale-qty">-${s.qty}</div>
+    </div>`).join('');
+}
+
+function updateStats() {
+  document.getElementById('totalProducts').textContent = products.length;
+  const low = products.filter(p => p.qty <= p.min).length;
+  document.getElementById('lowStockCount').textContent = low;
+  const badge = document.getElementById('alertBadge');
+  if (low > 0) { badge.style.display = 'block'; badge.textContent = `⚠️ ${low} تنبيه`; }
+  else { badge.style.display = 'none'; }
+}
+
+function renderAll() { renderProducts(); renderSales(); updateStats(); }
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// Hide install banner if already installed
+if (window.matchMedia('(display-mode: standalone)').matches) {
+  document.getElementById('installBanner').style.display = 'none';
+}
+
+renderAll();
+</script>
+</body>
+</html>
